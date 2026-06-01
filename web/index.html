@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Tool Selector — find your desktop AI assistant</title>
+  <meta name="description" content="Answer 6 questions and get a ranked recommendation across 12 desktop AI assistants: ChatGPT, Claude, Jarvis, Raycast, Cursor, Apple Intelligence, and more. Free, open source, no signup." />
+  <link rel="canonical" href="https://www.getjarvis.eu/tools/ai-selector" />
+  <style>
+    :root { color-scheme: light dark; --fg: #0b0b0c; --muted: #6b7280; --bg: #ffffff; --card: #f6f7f9; --accent: #10a37f; --border: #e5e7eb; }
+    @media (prefers-color-scheme: dark) { :root { --fg: #e7e7ea; --muted: #9aa0aa; --bg: #0b0b0c; --card: #161719; --accent: #2dd4bf; --border: #26282c; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--fg); background: var(--bg); }
+    main { max-width: 680px; margin: 0 auto; padding: 32px 20px 80px; }
+    h1 { font-size: 1.6rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); margin: 0 0 28px; }
+    .q { margin: 0 0 26px; }
+    .q h2 { font-size: 1.05rem; margin: 0 0 12px; }
+    .opts { display: grid; gap: 8px; }
+    button.opt { text-align: left; padding: 11px 14px; border: 1px solid var(--border); background: var(--card); color: var(--fg); border-radius: 10px; cursor: pointer; font: inherit; transition: border-color .12s, background .12s; }
+    button.opt:hover { border-color: var(--accent); }
+    button.opt[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+    .results { margin-top: 8px; }
+    .card { border: 1px solid var(--border); background: var(--card); border-radius: 12px; padding: 16px 18px; margin: 0 0 12px; }
+    .card.win { border-color: var(--accent); }
+    .rank { font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .card h3 { margin: 2px 0 2px; font-size: 1.15rem; }
+    .card h3 a { color: var(--fg); text-decoration: none; }
+    .card h3 a:hover { color: var(--accent); }
+    .tag { color: var(--muted); margin: 0 0 6px; }
+    .price { font-size: .9rem; color: var(--muted); }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .btn { padding: 9px 16px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer; font: inherit; text-decoration: none; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    footer { color: var(--muted); font-size: .85rem; margin-top: 36px; border-top: 1px solid var(--border); padding-top: 16px; }
+    footer a { color: var(--accent); }
+    .progress { height: 4px; background: var(--border); border-radius: 4px; margin-bottom: 24px; overflow: hidden; }
+    .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>AI Tool Selector</h1>
+    <p class="sub">Answer 6 questions, get a ranked match across 12 desktop AI assistants. Open source, no signup.</p>
+    <div class="progress"><div id="bar"></div></div>
+    <div id="quiz"></div>
+    <div id="results" class="results" hidden></div>
+    <footer>
+      Open source &amp; free to fork — <a href="https://github.com/mihaiwillberich/ai-tool-selector">github.com/mihaiwillberich/ai-tool-selector</a>.
+      Scores are an opinionated community snapshot, not vendor claims.
+      Built by the team behind <a href="https://www.getjarvis.eu">Jarvis</a>.
+    </footer>
+  </main>
+
+  <script type="module">
+    import { QUESTIONS } from '../src/questions.js';
+    import { recommend, encodeAnswers, decodeAnswers } from '../src/index.js';
+
+    const quizEl = document.getElementById('quiz');
+    const resultsEl = document.getElementById('results');
+    const barEl = document.getElementById('bar');
+    const answers = new Array(QUESTIONS.length).fill(null);
+
+    function render() {
+      quizEl.innerHTML = '';
+      QUESTIONS.forEach((q, qi) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'q';
+        const h = document.createElement('h2');
+        h.textContent = `${qi + 1}. ${q.text}`;
+        wrap.appendChild(h);
+        const opts = document.createElement('div');
+        opts.className = 'opts';
+        q.options.forEach((o, oi) => {
+          const b = document.createElement('button');
+          b.className = 'opt';
+          b.type = 'button';
+          b.textContent = o.label;
+          b.setAttribute('aria-pressed', String(answers[qi] === oi));
+          b.addEventListener('click', () => { answers[qi] = oi; render(); maybeShow(); });
+          opts.appendChild(b);
+        });
+        wrap.appendChild(opts);
+        quizEl.appendChild(wrap);
+      });
+      const done = answers.filter((a) => a != null).length;
+      barEl.style.width = `${(done / QUESTIONS.length) * 100}%`;
+    }
+
+    function maybeShow() {
+      if (answers.some((a) => a == null)) { resultsEl.hidden = true; return; }
+      const { top } = recommend(answers);
+      try { history.replaceState(null, '', `#${encodeAnswers(answers)}`); } catch {}
+      resultsEl.hidden = false;
+      resultsEl.innerHTML = '<h2>Your top matches</h2>' + top.map((p, i) => `
+        <div class="card${i === 0 ? ' win' : ''}">
+          <div class="rank">${i === 0 ? 'Best match' : `#${i + 1}`} · score ${p.total}</div>
+          <h3><a href="${p.url}" rel="noopener" target="_blank">${p.name}</a></h3>
+          <p class="tag">${p.tagline}</p>
+          <p class="price">${p.pricingNote}</p>
+        </div>`).join('') + `
+        <div class="actions">
+          <a class="btn primary" href="${top[0].url}" target="_blank" rel="noopener">Visit ${top[0].name}</a>
+          <button class="btn" id="restart" type="button">Start over</button>
+          <button class="btn" id="share" type="button">Copy share link</button>
+        </div>`;
+      document.getElementById('restart').onclick = () => { answers.fill(null); render(); resultsEl.hidden = true; history.replaceState(null, '', location.pathname); };
+      document.getElementById('share').onclick = async (e) => {
+        try { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Copied!'; } catch { e.target.textContent = location.href; }
+      };
+      resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Restore shared state from URL hash.
+    const fromHash = decodeAnswers(location.hash.replace(/^#/, ''));
+    if (fromHash.length === QUESTIONS.length) fromHash.forEach((a, i) => { answers[i] = a; });
+    render();
+    maybeShow();
+  </script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+  "name": "ai-tool-selector",
+  "version": "1.0.0",
+  "description": "Find the right desktop AI assistant (ChatGPT, Claude, Jarvis, Raycast, Cursor, and more) by answering 6 questions. Library + CLI + embeddable web demo. Zero dependencies.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./products": "./src/products.js",
+    "./questions": "./src/questions.js"
+  },
+  "bin": {
+    "ai-tool-selector": "bin/cli.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "web"
+  ],
+  "scripts": {
+    "test": "node test/scoring.test.js",
+    "start": "node bin/cli.js"
+  },
+  "keywords": [
+    "ai",
+    "ai-assistant",
+    "desktop-ai",
+    "chatgpt",
+    "claude",
+    "raycast",
+    "cursor",
+    "comparison",
+    "selector",
+    "quiz",
+    "recommendation"
+  ],
+  "homepage": "https://www.getjarvis.eu/tools/ai-selector",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mihaiwillberich/ai-tool-selector.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mihaiwillberich/ai-tool-selector/issues"
+  },
+  "author": "Mihai Matei (https://www.getjarvis.eu)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
