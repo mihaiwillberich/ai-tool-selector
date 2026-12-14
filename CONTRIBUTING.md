@@ -37,3 +37,5 @@ npm start         # interactive CLI
 ```
 
 The web demo is `web/index.html` — open it with any static server (e.g. `npx serve .`).
+
+Run `npm test` locally before merging. It runs both scoring and CLI tests with the active Node version and needs no package install. For releases, repeat on Node 18, 22 and 24. The Test workflow is available on demand in the Actions tab.
