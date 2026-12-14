@@ -127,8 +127,8 @@ export function encodeAnswers(answers) {
 
 export function decodeAnswers(encoded) {
   if (!encoded) return [];
-  return encoded.split('-').map((part) => {
-    const n = parseInt(part, 10);
-    return Number.isFinite(n) ? n : null;
+  return encoded.split('-').map((part, index) => {
+    const n = Number(part);
+    return /^\d+$/.test(part) && n < QUESTIONS[index]?.options.length ? n : null;
   });
 }
