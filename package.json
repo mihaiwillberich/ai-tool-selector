@@ -1,6 +1,6 @@
 {
   "name": "ai-tool-selector",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Find the right desktop AI assistant (ChatGPT, Claude, Jarvis, Raycast, Cursor, and more) by answering 6 questions. Library + CLI + embeddable web demo. Zero dependencies.",
   "type": "module",
   "main": "src/index.js",
@@ -18,7 +18,7 @@
     "web"
   ],
   "scripts": {
-    "test": "node test/scoring.test.js",
+    "test": "node test/scoring.test.js && node --test test/cli.test.js",
     "start": "node bin/cli.js"
   },
   "keywords": [

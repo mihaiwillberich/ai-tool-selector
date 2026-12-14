@@ -17,20 +17,26 @@ It's also a worked example of a **transparent recommendation engine**: no tracki
 ### Run the CLI (no install)
 
 ```bash
-npx ai-tool-selector
+git clone https://github.com/mihaiwillberich/ai-tool-selector.git
+cd ai-tool-selector
+node bin/cli.js
 ```
 
 Or non-interactively, passing one answer index per question:
 
 ```bash
-npx ai-tool-selector 0 1 0 0 0 1
+node bin/cli.js 0 1 0 0 0 1
 # → 1. Jarvis  2. Highlight AI  3. Cluely
 ```
 
+Requires Node.js 18+. Use one-based choices at the prompt and zero-based arguments in scripts. Run `node bin/cli.js --help` for ranges. Invalid or incomplete arguments exit with code 2.
+
 ### Use as a library
 
+From the parent of the cloned repository, install the local package into your project.
+
 ```bash
-npm install ai-tool-selector
+npm install ./ai-tool-selector
 ```
 
 ```js
@@ -45,7 +51,7 @@ console.log(top.map(p => p.name)); // ["Jarvis", "Highlight AI", "Cluely"]
 
 ### Embed the web demo
 
-The [`web/index.html`](web/index.html) file is a single, self-contained page (no build step) that imports the same ES modules. Drop it on any static host or GitHub Pages, or `<iframe>` it.
+The [`web/index.html`](web/index.html) page imports modules from `src/`. Serve both directories together. From the repository root run `python3 -m http.server 9000 --bind 127.0.0.1` and open http://127.0.0.1:9000/web/.
 
 ## How scoring works
 

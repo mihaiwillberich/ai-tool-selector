@@ -2,13 +2,13 @@
 /**
  * ai-tool-selector CLI — interactive desktop-AI-assistant picker.
  *
- *   npx ai-tool-selector            # interactive
- *   npx ai-tool-selector 0 1 0 0 0 1  # non-interactive (answer indices)
+ *   node bin/cli.js            # interactive
+ *   node bin/cli.js 0 1 0 0 0 1  # non-interactive (answer indices)
  *
  * Zero dependencies — uses Node's built-in readline.
  */
 import readline from 'node:readline';
-import { QUESTIONS } from '../src/questions.js';
+import { QUESTIONS, decodeAnswers } from '../src/questions.js';
 import { recommend } from '../src/index.js';
 
 const BAR = '─'.repeat(60);
@@ -28,28 +28,51 @@ function printResult(answers) {
   );
 }
 
-const cliArgs = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number);
-if (cliArgs.length === QUESTIONS.length) {
-  printResult(cliArgs);
-  process.exit(0);
-}
+const args = process.argv.slice(2);
+const usage = 'Usage: ai-tool-selector [' +
+  QUESTIONS.map(q => '0..' + (q.options.length - 1)).join(' ') + ']';
 
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-const ask = (q) => new Promise((res) => rl.question(q, res));
-
-const answers = [];
-console.log('AI Tool Selector — find your desktop AI assistant\n');
-for (const question of QUESTIONS) {
-  console.log(`\n${question.text}`);
-  question.options.forEach((o, i) => console.log(`  ${i + 1}) ${o.label}`));
-  let pick = null;
-  while (pick == null) {
-    const raw = await ask('Choose a number: ');
-    const n = parseInt(raw, 10) - 1;
-    if (Number.isInteger(n) && n >= 0 && n < question.options.length) pick = n;
-    else console.log('  Please enter a valid option number.');
+if (args.length === 1 && ['--help', '-h'].includes(args[0])) {
+  console.log(usage);
+  console.log('Use zero-based indices or omit all arguments for interactive mode.');
+} else if (args.length) {
+  const answers = decodeAnswers(args.join('-'));
+  if (args.length !== QUESTIONS.length || answers.length !== QUESTIONS.length ||
+      answers.includes(null)) {
+    console.error(usage);
+    process.exitCode = 2;
+  } else {
+    printResult(answers);
   }
-  answers.push(pick);
+} else {
+  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const lines = rl[Symbol.asyncIterator]();
+  const answers = [];
+  console.log('AI Tool Selector — find your desktop AI assistant');
+  try {
+    for (const question of QUESTIONS) {
+      console.log('\n' + question.text);
+      question.options.forEach((o, i) => console.log(`  ${i + 1}) ${o.label}`));
+      while (true) {
+        process.stdout.write('Choose a number: ');
+        const { value, done } = await lines.next();
+        if (done) {
+          console.error('Incomplete answers.');
+          process.exitCode = 2;
+          break;
+        }
+        const raw = value.trim();
+        const n = Number(raw);
+        if (/^\d+$/.test(raw) && n >= 1 && n <= question.options.length) {
+          answers.push(n - 1);
+          break;
+        }
+        console.log('  Please enter a valid option number.');
+      }
+      if (process.exitCode) break;
+    }
+  } finally {
+    rl.close();
+  }
+  if (answers.length === QUESTIONS.length) printResult(answers);
 }
-rl.close();
-printResult(answers);
